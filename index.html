@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rezeptesammlung</title>
+<meta name="claude:search" content="A step-by-step cooking guide for a school teaching kitchen, made to run on a tablet. Each step is printed like a restaurant order ticket on a tiled kitchen wall, while kitchen timers hang from a steel ticket rail with a soft chime and full-screen reminders. Holds a recipe collection that can be extended by converting any recipe with AI. Like a Thermomix guided-cooking app without the machine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a busy gastro kitchen, but calm and plain-spoken; huge, clear, for students
+   IDEA: the restaurant pass – order tickets (Bons) and a steel ticket rail on a tiled wall
+   PICTURE: the current step as one big Bon; running timers as Bons clipped to the rail
+   COLOUR and TYPE: white tiles, receipt paper, kitchen-black, Saftladen orange; Barlow Condensed + Atkinson Hyperlegible
+   LAYOUT: rail on top, Bon in the middle, one big Weiter button at the bottom */
+:root{color-scheme:light dark;--tile:light-dark(#eceeea,#1b1f22);--grout:light-dark(#d5d9d3,#262b2f);--paper:#fffdf6;--ink:#141414;--wink:light-dark(#141414,#eef0ec);--or:#ff7a1a;--post:#ffe45c;--mut:#6d6a62;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--wink);font:19px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;background:linear-gradient(var(--grout) 2px,transparent 2px) 0 0/112px 112px,linear-gradient(90deg,var(--grout) 2px,transparent 2px) 0 0/112px 112px,var(--tile)}
+button{font:inherit;color:var(--ink);cursor:pointer;border:3px solid var(--ink);border-radius:4px;min-height:48px;padding:8px 16px;background:var(--paper);touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--or);outline-offset:2px}button:disabled{cursor:default}
+.go{background:var(--or);font-family:var(--cond);font-weight:700;font-size:26px;letter-spacing:.01em}
+.bonw{filter:drop-shadow(0 8px 10px #0003)}
+.bon{background:var(--paper);color:var(--ink);--s:18px;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--s) 100%;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--s) 100%;padding-bottom:calc(var(--s) + 14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:#141414;color:#fff;padding:18px max(4vw,16px)}
+.strip h1{font:700 clamp(40px,6vw,64px)/1 var(--cond);margin:0}
+.strip p{margin:6px 0 0;color:#c9c9c4}
+#home main{max-width:1120px;margin:0 auto;padding:28px max(4vw,16px) 48px}
+.resume{background:var(--or);color:var(--ink);padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:28px;border:3px solid var(--ink)}
+.resume b{flex:1 1 260px;font-size:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:28px 22px;align-items:start}
+.card .bon{padding:0 20px calc(var(--s) + 18px);display:flex;flex-direction:column;gap:8px}
+.card .hd{margin:0 -20px 6px;background:var(--ink);color:#fff;font:600 16px var(--cond);padding:6px 20px;display:flex;justify-content:space-between}
+.card h3{font:700 32px/1.05 var(--cond);margin:0}.card .sub{color:var(--mut)}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;border-top:2px dashed #bdb9ae;padding-top:12px;margin-top:6px}
+.card .acts .go{flex:1 1 100%;min-height:64px}.card .acts button:not(.go){flex:1;font-size:17px}
+.add{border:3px dashed var(--wink);background:transparent;color:var(--wink);min-height:200px;font:700 26px var(--cond);width:100%}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:32px;font-size:16px}
+</style>
+<div id="home">
+  <div class="strip"><h1>Rezeptesammlung</h1><p>Ein Schritt nach dem anderen. Die Timer denken mit.</p></div>
+  <main>
+    <div id="resume"></div>
+    <div class="cards" id="cards"></div>
+    <div class="foot"><button id="testSnd">Ton testen</button><span id="storeNote">Rezepte werden geladen …</span></div>
+  </main>
+</div>
+
+<style>
+#run{display:flex;flex-direction:column;height:100dvh}
+.rail{flex:none;position:relative;padding:0 12px 14px;display:flex;gap:16px;overflow-x:auto;align-items:flex-start;min-height:150px}
+.bar{position:absolute;left:0;right:0;top:0;height:18px;background:linear-gradient(#8d959b,#f4f6f7 35%,#c3c9cd 60%,#7d858b);box-shadow:0 3px 4px #0003;z-index:2}
+.clock{flex:none;margin-top:26px;color:var(--wink);font:700 44px/1 var(--cond);font-variant-numeric:tabular-nums;padding:0 6px}
+.clock small{display:block;font:600 15px var(--cond);color:inherit;opacity:.7}
+.tk{flex:none;width:200px;margin-top:10px;transform-origin:top center}
+.tk:nth-child(odd) .bon{transform:rotate(-1.2deg)}.tk:nth-child(even) .bon{transform:rotate(1deg)}
+.tk .bon{padding:16px 14px calc(var(--s) + 8px);--s:14px}
+.tk .tl{font:700 20px/1.1 var(--cond)}
+.tk .tt{font:700 54px/1 var(--cond);font-variant-numeric:tabular-nums;margin:4px 0}
+.tk .tb{height:6px;background:#e3dfd3}.tk .tb i{display:block;height:100%;background:var(--ink)}
+.tk .ta{display:flex;gap:6px;margin-top:10px}.tk .ta button{flex:1;min-height:44px;font-size:15px;padding:4px;border-width:2px}
+.tk.done .bon{background:var(--or)}.tk.done .tb{display:none}
+.tk.old .bon{opacity:.55}.tk.old .tl{text-decoration:line-through 3px}.tk.old .tt{font-size:26px}.tk.old .ta{display:none}
+.empty{margin-top:34px;font-size:17px;max-width:280px;opacity:.75}
+.hdr{flex:none;background:#141414;color:#fff;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;position:relative}
+.hdr .t{flex:1 1 240px;line-height:1.15}.hdr .t b{font:700 24px var(--cond);display:block}.hdr .t span{font-size:15px;color:#c9c9c4}
+.hdr button{background:transparent;color:#fff;border:2px solid #fff;min-height:44px;font-size:16px;padding:6px 12px}
+.hdr button.on{background:#fff;color:#141414}
+.prog{position:absolute;left:0;bottom:0;height:5px;background:var(--or);transition:width .4s}
+</style>
+<div id="run" hidden>
+  <div class="rail" id="rail"></div>
+  <div class="hdr">
+    <div class="t"><b id="rTitle"></b><span id="rProg"></span></div>
+    <button id="annBtn">Ansage aus</button><button id="sndBtn">Ton an</button><button id="exitBtn">Beenden</button>
+    <i class="prog" id="pbar"></i>
+  </div>
+
+<style>
+.mid{flex:1;display:flex;min-height:0}
+#plan{flex:none;width:280px;overflow:auto;padding:16px 10px 24px 50px;border-right:3px solid var(--wink);position:relative}
+#plan h4{font:700 24px var(--cond);margin:0 0 10px;color:var(--wink)}
+#plan ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#plan li{position:relative;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:6px 10px;font-size:16px;line-height:1.25;display:flex;gap:8px;align-items:baseline}
+#plan li i{font:normal 700 19px var(--cond);min-width:1.3em}
+#plan li.past{opacity:.45}#plan li.past span{text-decoration:line-through 2px}
+#plan li.now{border-width:4px;font-weight:700;font-size:18px;box-shadow:5px 5px 0 #d7261e}
+#plan li.now::before{content:"";position:absolute;left:-46px;top:50%;width:38px;height:34px;margin-top:-17px;background:#d7261e;clip-path:polygon(0 30%,52% 30%,52% 0,100% 50%,52% 100%,52% 70%,0 70%)}
+.sc{flex:1;overflow:auto;padding:26px max(3vw,14px) 30px}
+@media(max-width:1000px){.mid{flex-direction:column}#plan{width:auto;border-right:0;border-bottom:3px solid var(--wink);padding:0 12px 10px;overflow-x:auto;overflow-y:hidden}#plan h4{display:none}#plan ol{display:flex;gap:8px;padding-top:40px}#plan li{flex:none;width:150px;font-size:14px}#plan li.now{font-size:15px;box-shadow:0 5px 0 #d7261e}#plan li.now::before{left:50%;top:-38px;margin:0 0 0 -17px;width:34px;height:34px;clip-path:polygon(30% 0,70% 0,70% 52%,100% 52%,50% 100%,0 52%,30% 52%)}}
+@media(max-height:860px) and (min-width:1001px){.tk .tt{font-size:40px}.tk .bon{padding-top:12px}.tk .ta{margin-top:6px}.clock{font-size:36px}}
+.h2row{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.spk{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--ink);color:#fff;min-width:88px;min-height:84px;font:600 16px var(--cond);padding:8px}
+.spk svg{width:36px;height:36px}
+.side{border:3px solid var(--ink);padding:14px 18px 4px;margin:0 0 22px;background:#fff}
+.side>b{font:700 30px/1.1 var(--cond);display:block}
+.side p{margin:4px 0 6px;font-size:19px;color:var(--mut)}
+.side ul{list-style:none;padding:0;margin:0}.side li:last-child .chk{border-bottom:0}
+.adj{display:inline-flex;align-items:center;gap:8px;margin:8px 8px 0 0;border:2px solid var(--ink);padding:4px 6px;color:var(--ink)}
+.adj span{font-size:17px;padding:0 4px}
+.adj button{min-height:48px;min-width:52px;font-size:26px;line-height:1;padding:0;border-width:2px}
+.adj b{font:700 24px var(--cond);min-width:4em;text-align:center}
+.step{max-width:860px;margin:0 auto}
+.step .bon{padding:0 clamp(20px,4vw,44px) calc(var(--s) + 30px)}
+.snum{margin:0 calc(-1*clamp(20px,4vw,44px)) 22px;background:var(--ink);color:#fff;font:700 20px var(--cond);padding:8px clamp(20px,4vw,44px);display:flex;justify-content:space-between}
+.step h2{font:700 clamp(42px,5.6vw,64px)/1 var(--cond);margin:0 0 14px;text-wrap:balance}
+.stext{font-size:clamp(22px,2.6vw,27px);margin:0 0 22px}
+.waiting h2,.waiting>.stext,.waiting>.checks{opacity:.4}
+.wait{background:var(--ink);color:#fff;padding:14px 18px;margin:0 0 22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.wait big{font:700 60px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--or)}
+.wait span{flex:1 1 220px;font-size:19px}.wait button{background:transparent;color:#fff;border:2px solid #fff;font-size:16px;min-height:44px}
+.checks{list-style:none;padding:0;margin:0 0 22px;border-top:2px dashed #bdb9ae}
+.chk{width:100%;display:flex;align-items:center;gap:18px;text-align:left;background:none;border:0;border-bottom:2px dashed #bdb9ae;border-radius:0;min-height:70px;font-size:24px;padding:8px 2px}
+.chk .box{width:38px;height:38px;border:3px solid var(--ink);flex:none;display:grid;place-items:center}
+.chk.on .box::after{content:"";width:11px;height:22px;border:solid var(--ink);border-width:0 5px 5px 0;transform:translateY(-3px) rotate(45deg)}
+.chk.on span:last-child{text-decoration:line-through 2px;color:var(--mut)}
+.note{background:var(--post);padding:16px 20px 18px;margin:6px 6px 22px;transform:rotate(-.8deg);box-shadow:0 6px 10px -6px #0006;font-size:21px;position:relative}
+.note::before{content:"";position:absolute;top:-10px;left:42%;width:90px;height:22px;background:#ffffff99;transform:rotate(3deg)}
+.note b{font:700 22px var(--cond);display:block}
+.note button{margin-top:10px;background:transparent;border-width:2px;font-size:16px;min-height:44px}
+.checks+.will{border-top:0}.will{font-size:18px;color:var(--mut);border-top:2px dashed #bdb9ae;padding-top:14px}.will b{color:var(--ink)}
+.nudge{flex:none;background:var(--post);color:var(--ink);padding:12px 18px;font-size:21px;text-align:center;border-top:3px solid var(--ink)}
+.foot2{flex:none;display:flex;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#141414}
+.foot2 #nextBtn{flex:1;min-height:80px;font-size:32px;border-color:var(--or)}
+.foot2 #nextBtn:disabled{background:repeating-linear-gradient(-45deg,#3a3a3a 0 14px,#2c2c2c 14px 28px);color:#bbb;border-color:#555}
+.foot2 #backBtn{min-height:80px;background:transparent;color:#fff;border-color:#fff}.foot2 #backBtn:disabled{opacity:.3}
+@media(max-width:600px){.tk{width:170px}.tk .tt{font-size:42px}.hdr button{font-size:14px;padding:4px 8px}.foot2 #nextBtn{font-size:26px}}
+</style>
+  <div class="mid"><nav id="plan" aria-label="Ablauf"></nav>
+  <div class="sc" id="sc"><div class="step bonw"><article id="stepCard" class="bon"></article></div></div></div>
+  <div id="nudge" class="nudge" hidden>Alles erledigt? Dann tippt auf <b>Weiter</b>.</div>
+  <div class="foot2"><button id="backBtn">Zurück</button><button id="nextBtn" class="go">Weiter</button></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#000a;display:grid;place-items:start center;padding:6vh 16px 16px;z-index:10;overflow:auto}
+.ab{max-width:640px;width:100%;animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.ab .bon{text-align:center;padding:0 28px calc(var(--s) + 28px)}
+.ab .band{margin:0 -28px 20px;background:var(--or);font:700 26px var(--cond);padding:14px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{background:#ffb37a}}
+.ab h3{font:700 clamp(40px,6vw,58px)/1 var(--cond);margin:0 0 12px}
+.ab p{font-size:25px;margin:0 0 26px}
+.ab .go{width:100%;min-height:78px;font-size:30px}
+.dlg{max-width:780px;width:100%}
+.dlg .bon{padding:0 24px calc(var(--s) + 24px)}
+.dlg .snum{margin:0 -24px 16px;padding:8px 24px}
+.dlg h3{font:700 36px/1.05 var(--cond);margin:0 0 8px}
+.dlg p{font-size:17px;margin:0 0 12px}
+.dlg textarea,.dlg input{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;border:2px solid var(--ink);border-radius:0;padding:12px;background:#fff;color:var(--ink)}
+.dlg textarea{min-height:230px}.dlg input{font-family:inherit;margin-top:10px}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.dlg .row .go{font-size:21px}
+.msg{margin-top:12px;font-size:16px;white-space:pre-wrap}.msg.err{color:#a3221b;font-weight:700}
+</style>
+<div id="alert" class="ov" hidden><div class="ab bonw"><div class="bon" role="alertdialog" aria-live="assertive">
+  <div class="band">Timer</div><h3 id="aT"></h3><p id="aB"></p><button id="aOk" class="go">Verstanden</button>
+</div></div></div>
+<div id="ask" class="ov" hidden><div class="dlg bonw"><div class="bon"><div class="snum"><span>Kurze Frage</span></div><h3 id="askT"></h3><p id="askB"></p><div class="row"><button id="askNo">Abbrechen</button><button id="askYes" class="go">Ja</button></div></div></div></div>
+<div id="ws" class="ov" hidden><div class="dlg bonw"><div class="bon">
+  <div class="snum"><span>Rezept-Werkstatt</span></div>
+  <h3 id="wsT">Neues Rezept</h3>
+  <p>Füge ein beliebiges Rezept ein – von einer Website, aus einem Kochbuch abgetippt, egal. Die KI macht daraus Schritte mit Timern. Oder füge fertiges Rezept-JSON ein.</p>
+  <textarea id="wsSrc" spellcheck="false" placeholder="Rezept hier einfügen …"></textarea>
+  <input id="wsHint">
+  <div class="row">
+    <button id="wsAi" class="go">Mit KI umwandeln</button>
+    <button id="wsSave">Speichern</button>
+    <button id="wsCopy">Anleitung für Claude kopieren</button>
+    <button id="wsClose" style="margin-left:auto">Schließen</button>
+  </div>
+  <div id="wsMsg" class="msg"></div>
+</div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+
+/* ---------- built-in recipe ---------- */
+const SALZTIPP='Brezeln leicht mit Wasser besprühen. Dann das Salz mit den Fingern von oben darüberstreuen, mit etwas Abstand. So landet es auch auf dem Knoten.';
+const BREZEL={id:'brezeln',builtin:true,title:'Brezeln für den Saftladen',subtitle:'36 Stück: 18 Käse · 9 Salz · 9 Natur',
+sideTasks:[
+{id:'unters',text:'Untersetzer für die heißen Bleche hinlegen',from:1},
+{id:'platten',text:'Servierplatten hinlegen',from:6},
+{id:'dose',text:'Käse-Dose spülen',from:7},
+{id:'salz',text:'Salz und Sprühflasche wegräumen',from:10}],
+steps:[
+{title:'Öfen vorheizen',text:'Stellt alle 3 Öfen auf 200 °C Umluft. Die Öfen heizen, während ihr euch die Hände wascht.',check:['Alle 3 Öfen sind an'],startTimers:[{id:'heiz',label:'Vorheizen',minutes:10,doneText:'Die Öfen sind heiß.'}],nudgeMinutes:3},
+{title:'Hände waschen',text:'Bevor ihr Essen anfasst: Hände waschen und lange Haare zusammenbinden.',check:['Hände gewaschen','Haare zusammengebunden'],nudgeMinutes:4},
+{title:'Bleche vorbereiten',text:'Legt auf alle 6 Bleche einen Bogen Backpapier.',nudgeMinutes:4},
+{title:'Brezeln auflegen',text:'Holt 36 Brezeln aus dem Gefrierschrank. Nehmt zuerst die offene Tüte. Legt 6 Brezeln auf jedes Blech.',check:['36 Brezeln liegen auf 6 Blechen'],startTimers:[{id:'tau',label:'Auftauen',minutes:15,doneText:'Die Brezeln sind aufgetaut.'}],nudgeMinutes:6},
+{title:'Ab in den Saftladen',text:'Holt aus dem Saftladen den Gouda, die Silikon-Zangen und die Servierplatten. Und nehmt die Vorbestellerliste mit. Die hängt draußen!',check:['Vorbestellerliste (hängt draußen!)','Gouda: die offene Dose und eine neue Packung','Silikon-Zangen','Servierplatten'],nudgeMinutes:8},
+{title:'Käse schneiden',text:'Nehmt zuerst den Käse aus der Dose. Dann öffnet ihr die neue Packung. Schneidet den ganzen Stapel in der Mitte durch.',check:['18 halbe Scheiben'],nudgeMinutes:6},
+{title:'Salz-Station aufbauen',text:'Grobes Salz auf einen flachen Teller. Die Sprühflasche mit Wasser daneben stellen.',nudgeMinutes:4},
+{title:'Käsebrezeln in den Ofen',text:'3 Bleche werden Käsebrezeln. 2 Bleche kommen in Ofen 1. Das dritte Blech kommt oben in Ofen 2. Noch ohne Käse!',waitFor:['heiz','tau'],startTimers:[{id:'k1',label:'Käsebrezeln, Teil 1',minutes:15,doneText:'Käse-Bleche rausholen. Jetzt kommt der Käse drauf!',reminders:[{atMinute:8,text:'Kurz in Ofen 1 und 2 schauen: Ist eine Seite viel brauner? Dann die Bleche oben und unten tauschen.'}]}],nudgeMinutes:3},
+{title:'Brezeln salzen',text:'Jetzt sind noch 3 Bleche draußen. 1 ganzes Blech bekommt Salz. Auf dem zweiten Blech bekommt nur eine Hälfte Salz. Der Rest bleibt ohne Salz: Das sind die Natur-Brezeln.',check:['9 Brezeln haben Salz'],tip:SALZTIPP,nudgeMinutes:6},
+{title:'Salz und Natur in den Ofen',text:'Jetzt kommen die 3 anderen Bleche in den Ofen. 1 Blech kommt unten in Ofen 2. 2 Bleche kommen in Ofen 3.',startTimers:[{id:'sn',label:'Salz und Natur',minutes:20,doneText:'Salz- und Natur-Brezeln rausholen.',reminders:[{atMinute:10,text:'Kurz in Ofen 2 und 3 schauen: Ist eine Seite viel brauner? Dann die Bleche oben und unten tauschen.'}]}],nudgeMinutes:3},
+{title:'Käse drauflegen',text:'Ofenhandschuhe an! Holt die 3 Käse-Bleche raus. Legt auf jede Brezel eine halbe Scheibe Gouda, mitten auf den Knoten.',waitFor:['k1'],check:['18 Brezeln haben Käse'],nudgeMinutes:4},
+{title:'Käse-Bleche wieder rein',text:'Die 3 Käse-Bleche kommen zurück an ihren Platz: 2 Bleche in Ofen 1, 1 Blech oben in Ofen 2.',startTimers:[{id:'k2',label:'Käsebrezeln, Teil 2',minutes:5,doneText:'Die Käsebrezeln sind fertig!'}],nudgeMinutes:2},
+{title:'Käsebrezeln rausholen',text:'Ofenhandschuhe an! Holt die 3 Käse-Bleche raus. Legt die Käsebrezeln mit der Zange direkt auf die Servierplatten.',waitFor:['k2'],nudgeMinutes:4},
+{title:'Salz und Natur rausholen',text:'Ofenhandschuhe an! Holt die anderen 3 Bleche raus. Legt die Brezeln mit der Zange auf die Servierplatten.',waitFor:['sn'],nudgeMinutes:4},
+{title:'Öfen aus und zählen',text:'Erst die Öfen aus. Dann zählen.',check:['Alle 3 Öfen aus','18 Käse','9 Salz','9 Natur'],nudgeMinutes:5},
+{title:'Aufräumen',text:'Bleche spülen, Backpapier weg, Arbeitsfläche abwischen.',check:['Bleche gespült','Backpapier im Müll','Arbeitsfläche sauber','Salz und Käse weggeräumt'],nudgeMinutes:10}
+]};
+
+/* ---------- speech ---------- */
+let tts=null,voices=[],primed=false;
+const ss=window.speechSynthesis||null;
+function loadVoices(){try{voices=ss?ss.getVoices():[]}catch(e){}}
+if(ss){loadVoices();try{ss.addEventListener('voiceschanged',loadVoices)}catch(e){}}
+function webSpeak(text){if(!ss)return;try{const busy=ss.speaking||ss.pending;if(busy)ss.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.92;u.volume=1;
+  const v=voices.find(v=>/^de/i.test(v.lang)&&v.localService)||voices.find(v=>/^de/i.test(v.lang));if(v)u.voice=v;
+  const go=()=>{try{ss.resume();ss.speak(u)}catch(e){}};busy?setTimeout(go,120):go()}catch(e){}}
+function speak(text){if(tts){tts.speak(text,{language:'de'}).catch(e=>{if(e&&e.code==='not_granted'){tts=null;webSpeak(text)}});return}webSpeak(text)}
+function stopSpeak(){try{tts&&tts.stop()}catch(e){}try{ss&&ss.cancel()}catch(e){}}
+const canSpeak=()=>!!(tts||ss);
+
+/* ---------- storage + capabilities ---------- */
+let remote=[],local=LS.get('kl-recipes')||[],col=null,sample=null;
+const all=()=>[BREZEL,...remote,...local];
+function setNote(){$('#storeNote').textContent=col?'Rezepte sind in deinem Konto gespeichert – iPad und Computer sehen dieselben.':'Eigene Rezepte werden nur in diesem Browser gespeichert.'}
+(async()=>{
+  if(typeof claude==='undefined'||!claude.use){setNote();$('#wsAi').hidden=true;return}
+  claude.use('tts').then(t=>{if(t)tts=t}).catch(()=>{});
+  try{sample=await claude.use('sample')}catch(e){}
+  if(!sample)$('#wsAi').hidden=true;
+  let db=null;try{db=await claude.use('db')}catch(e){}
+  if(db){col=db.collection('recipes');col.onSnapshot(s=>{remote=s.docs.map(d=>{try{return{...JSON.parse(d.data().data),id:d.id,src:'db'}}catch(e){return null}}).filter(Boolean);renderHome()},()=>{})}
+  setNote();
+})();
+setTimeout(setNote,10000);
+async function saveRecipe(r,id){
+  const nid=id||('r'+Date.now().toString(36));const clean={...r};delete clean.id;delete clean.src;delete clean.builtin;
+  if(col){await col.doc(nid).set({data:JSON.stringify(clean),title:clean.title,updated:Date.now()})}
+  else{local=local.filter(x=>x.id!==nid);local.push({...clean,id:nid,src:'local'});LS.set('kl-recipes',local);renderHome()}
+  return nid}
+async function delRecipe(r){if(r.src==='db'&&col)await col.doc(r.id).delete();else{local=local.filter(x=>x.id!==r.id);LS.set('kl-recipes',local);renderHome()}}
+
+/* ---------- helpers ---------- */
+const fmt=ms=>{ms=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const fmtMin=m=>(m%1?m.toFixed(1).replace('.',','):m)+' Min';
+function validate(r){const e=[];if(!r||typeof r!=='object'||Array.isArray(r))return['Das ist kein Rezept-Objekt.'];
+  if(typeof r.title!=='string'||!r.title.trim())e.push('Der Titel fehlt.');
+  if(!Array.isArray(r.steps)||!r.steps.length){e.push('Es gibt keine Schritte.');return e}
+  if(r.sideTasks&&!Array.isArray(r.sideTasks))e.push('sideTasks muss eine Liste sein.');
+  const ids=new Set();r.steps.forEach((s,i)=>{if(!s||typeof s.title!=='string'){e.push(`Schritt ${i+1} hat keinen Titel.`);return}
+    (s.waitFor||[]).forEach(id=>{if(!ids.has(id))e.push(`Schritt ${i+1} wartet auf Timer „${id}“, der vorher nicht startet.`)});
+    (s.startTimers||[]).forEach(t=>{if(!t||!t.id||!(t.minutes>0))e.push(`Schritt ${i+1}: Timer ohne id oder Minuten.`);else ids.add(t.id)})});return e}
+const tcount=r=>(r.steps||[]).reduce((a,s)=>a+(s.startTimers||[]).length,0);
+
+/* ---------- sound, wake ---------- */
+let actx=null,muted=!!LS.get('kl-muted'),announce=!!LS.get('kl-ann'),wl=null;
+function unlock(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+  if(ss&&!primed){primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;ss.speak(u)}catch(e){}}}
+function bell(f,t,vol){const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+2.8);g.connect(actx.destination);
+  [[1,1],[2.01,.3],[3.03,.12],[4.17,.05]].forEach(([r,a])=>{const o=actx.createOscillator(),og=actx.createGain();o.frequency.value=f*r;og.gain.value=a;o.connect(og).connect(g);o.start(t);o.stop(t+2.9)})}
+function chime(soft){if(muted||!actx)return;try{const t=actx.currentTime;if(soft)bell(587.3,t,.18);else{bell(659.3,t,.32);bell(523.3,t+.5,.32)}}catch(e){}}
+async function wake(){try{if(run&&'wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();tick()}});
+document.addEventListener('pointerdown',unlock,{once:true});
+
+/* ---------- dialogs ---------- */
+function ask(t,b,yes){return new Promise(res=>{$('#askT').textContent=t;$('#askB').textContent=b;$('#askYes').textContent=yes||'Ja';$('#ask').hidden=false;
+  const done=v=>{$('#ask').hidden=true;$('#askYes').onclick=$('#askNo').onclick=null;res(v)};$('#askYes').onclick=()=>done(true);$('#askNo').onclick=()=>done(false)})}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const saved=LS.get('kl-run');
+  $('#resume').innerHTML=saved&&!run?`<div class="resume"><b>Läuft noch: ${esc(saved.r.title)} – Schritt ${saved.i+1} von ${saved.steps.length}</b><button data-res="go" class="go">Weitermachen</button><button data-res="drop">Verwerfen</button></div>`:'';
+  $('#cards').innerHTML=all().map((r,i)=>`<div class="card bonw"><div class="bon"><div class="hd"><span>${r.builtin?'Vorlage':'Eigenes Rezept'}</span><span>${(r.steps||[]).length} Schritte · ${tcount(r)} Timer</span></div><h3>${esc(r.title)}</h3>${r.subtitle?`<div class="sub">${esc(r.subtitle)}</div>`:''}<div class="acts"><button class="go" data-start="${i}">Starten</button><button data-edit="${i}">Bearbeiten</button>${r.builtin?'':`<button data-del="${i}">Löschen</button>`}</div></div></div>`).join('')+`<button class="add" id="addBtn">+ Neues Rezept</button>`;
+}
+$('#home').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const list=all();
+  if(b.dataset.start)start(list[+b.dataset.start]);
+  else if(b.dataset.edit)openWs(list[+b.dataset.edit]);
+  else if(b.dataset.del){const r=list[+b.dataset.del];if(await ask('Rezept löschen?',`„${r.title}“ wird gelöscht.`,'Löschen'))delRecipe(r)}
+  else if(b.id==='addBtn')openWs(null);
+  else if(b.id==='testSnd'){unlock();const m=muted;muted=false;chime();muted=m;setTimeout(()=>speak('Hallo! So klingt die Vorlese-Stimme.'),1200)}
+  else if(b.dataset.res==='go'){unlock();run=LS.get('kl-run');showRun()}
+  else if(b.dataset.res==='drop'){LS.del('kl-run');renderHome()}});
+
+/* ---------- workshop (AI + JSON) ---------- */
+let editing=null;
+const PROMPT=`You turn a cooking or baking recipe into a guided step-by-step workflow for students at a German special-needs school (Förderschule). It runs on an iPad in a teaching kitchen, one step per screen, with parallel timers and a visual schedule of all steps.
+Write ALL user-facing text in simple German (Leichte Sprache: short sentences, ihr-Form, one action per step). Do not number pots, trays or bowls; name them by what they hold or become ("die 3 Käse-Bleche").
+Return ONLY a JSON object with this shape:
+{"title":string,"subtitle":string (amount, e.g. "4 Portionen"),
+ "steps":[{"title":string (max 5 words, imperative; it also appears in the schedule),"text":string (1-3 short sentences),
+   "check"?:[string] (things to tick off; as few as possible, max 5),"tip"?:string,
+   "waitFor"?:[timerId] (this step may only start after these timers rang),
+   "startTimers"?:[{"id":string,"label":string,"minutes":number,"doneText":string (what to do when it rings),
+      "reminders"?:[{"atMinute":number,"text":string}] (e.g. stir, flip trays)}],
+   "nudgeMinutes"?:number (how long this step normally takes)}],
+ "sideTasks"?:[{"id":string,"text":string,"from"?:number (1-based step number from which it makes sense)}] (small jobs for waiting time: wash up, put away, set out plates or trivets)}
+Order: if an oven is used, preheating is step 1 (it heats while they wash hands). Then "Hände waschen" (hands, long hair tied back; no apron). Then fetch what is needed as a step with a short check list.
+Rules: A timer starts when its step is confirmed, so put startTimers on the step whose action starts the clock (e.g. "in den Ofen schieben", "Nudeln ins Wasser"). Put waitFor on the first step that needs that timer to be finished. Use waiting time for parallel work and list cleanup jobs as sideTasks. Include safety (Ofenhandschuhe, Herd/Ofen aus) and a final cleanup step. Every waitFor id must be started in an earlier step.
+If the input is already such a JSON workflow, apply the hints as changes and return the full updated JSON.`;
+function openWs(r){editing=r;$('#wsMsg').textContent='';$('#wsMsg').className='msg';$('#wsHint').value='';
+  if(r){const c={...r};delete c.id;delete c.src;delete c.builtin;$('#wsT').textContent=r.builtin?'Vorlage bearbeiten (wird als Kopie gespeichert)':'Rezept bearbeiten';$('#wsSrc').value=JSON.stringify(c,null,2);$('#wsHint').placeholder='Was soll die KI ändern? z. B. „Käse-Timer 17 Minuten“'}
+  else{$('#wsT').textContent='Neues Rezept';$('#wsSrc').value='';$('#wsHint').placeholder='Hinweise an die KI, z. B. „für 2 Schüler“, „wir haben 3 Öfen“'}
+  $('#ws').hidden=false}
+function wsMsg(t,err){$('#wsMsg').textContent=t;$('#wsMsg').className='msg'+(err?' err':'')}
+function summary(r){return`✓ ${r.title}\n${r.steps.length} Schritte · Timer: ${r.steps.flatMap(s=>(s.startTimers||[]).map(t=>`${t.label} (${fmtMin(t.minutes)})`)).join(', ')||'keine'} · Zwischendurch-Aufgaben: ${(r.sideTasks||[]).length}`}
+$('#wsClose').onclick=()=>{$('#ws').hidden=true};
+$('#wsCopy').onclick=async()=>{const txt=PROMPT+'\n\nRecipe:\n'+$('#wsSrc').value+($('#wsHint').value?'\n\nHints: '+$('#wsHint').value:'');
+  try{await navigator.clipboard.writeText(txt);wsMsg('Kopiert. In einen Chat mit Claude einfügen, das JSON-Ergebnis hier einfügen und speichern.')}catch(e){$('#wsSrc').value=txt;$('#wsSrc').select();wsMsg('Kopieren ging nicht automatisch – der Text steht jetzt im Feld und ist markiert.')}};
+$('#wsAi').onclick=async()=>{const src=$('#wsSrc').value.trim();if(!src){wsMsg('Erst ein Rezept einfügen.',true);return}
+  const b=$('#wsAi');b.disabled=true;wsMsg('Die KI schreibt die Schritte … (dauert meist unter einer Minute)');
+  try{const r=await sample.json(PROMPT+'\n\nInput:\n'+src+($('#wsHint').value?'\n\nHints: '+$('#wsHint').value:''),{modelTier:'default'});
+    const e=validate(r);$('#wsSrc').value=JSON.stringify(r,null,2);
+    if(e.length)wsMsg('Fast – aber:\n'+e.join('\n')+'\nNoch einmal „Mit KI umwandeln“ oder das JSON von Hand reparieren.',true);
+    else wsMsg(summary(r)+'\n\nSieht gut aus? Dann „Speichern“.')}
+  catch(err){wsMsg(err&&err.code==='rate_limited'?'Die KI ist gerade ausgelastet. Gleich noch mal versuchen.':'Das hat nicht geklappt: '+(err&&err.message||err),true)}
+  b.disabled=false};
+$('#wsSave').onclick=async()=>{let r;try{r=JSON.parse($('#wsSrc').value)}catch(e){wsMsg('Das ist (noch) kein gültiges JSON. Tipp: erst „Mit KI umwandeln“.',true);return}
+  const e=validate(r);if(e.length){wsMsg(e.join('\n'),true);return}
+  try{await saveRecipe(r,editing&&!editing.builtin?editing.id:null);$('#ws').hidden=true}catch(err){wsMsg('Speichern ging nicht: '+(err&&err.message||err),true)}};
+
+/* ---------- run ---------- */
+let run=null,alertKey=null,lastAlertChime=0;
+const saveRun=()=>run?LS.set('kl-run',run):LS.del('kl-run');
+function start(r){unlock();run={r:{title:r.title},steps:r.steps,sideTasks:r.sideTasks||[],i:0,timers:{},checks:{},side:{},adj:{},activeSince:null,lastNudge:0,lastSide:0};saveRun();showRun()}
+function showRun(){run.side=run.side||{};run.adj=run.adj||{};run.sideTasks=run.sideTasks||[];$('#home').hidden=true;$('#run').hidden=false;wake();renderStep();renderTimers();setToggles();tick()}
+function waiting(s){return(s.waitFor||[]).map(id=>run.timers[id]).filter(t=>t&&!t.done)}
+const sideAvail=()=>run.sideTasks.filter(t=>t&&t.id&&(!t.from||run.i+1>=t.from));
+const sideOpen=()=>sideAvail().filter(t=>!run.side[t.id]);
+const tmin=d=>run.adj[d.id]??d.minutes;
+function showNudge(html){$('#nudge').innerHTML=html;$('#nudge').hidden=false}
+function renderPlan(){const p=$('#plan');p.innerHTML=`<h4>Ablauf</h4><ol>${run.steps.map((s,k)=>`<li class="${k<run.i?'past':k===run.i?'now':''}"><i>${k<run.i?'✓':k+1}</i><span>${esc(s.title)}</span></li>`).join('')}</ol>`;centerPlan()}
+function centerPlan(){const p=$('#plan');
+  const n=p.querySelector('li.now');if(!n)return;if(p.scrollWidth>p.clientWidth+4)p.scrollLeft=n.offsetLeft-p.clientWidth/2+n.offsetWidth/2;else p.scrollTop=n.offsetTop-p.clientHeight/2+n.offsetHeight/2}
+function renderStep(){const s=run.steps[run.i],n=run.steps.length,w=waiting(s);
+  $('#rTitle').textContent=run.r.title;$('#rProg').textContent=`Schritt ${run.i+1} von ${n}`;$('#pbar').style.width=((run.i+1)/n*100)+'%';
+  let h=`<div class="snum"><span>Schritt ${run.i+1}</span><span>von ${n}</span></div>`;
+  if(w.length){h+=`<div class="wait"><big id="wTime"></big><span>Noch warten auf: <b>${esc(w.map(t=>t.label).join(', '))}</b>. Dann geht es hier weiter.</span><button data-skip>Schon fertig</button></div>`;
+    const av=sideAvail();if(av.length){const open=av.filter(t=>!run.side[t.id]).length;
+      h+=`<div class="side"><b>${open?'Gibt es noch etwas zu tun?':'Alles erledigt!'}</b><p>${open?'Ihr habt Zeit. Das könnt ihr jetzt schon machen:':'Jetzt einfach warten. Gut gemacht!'}</p><ul>${av.map(t=>`<li><button class="chk ${run.side[t.id]?'on':''}" data-side="${esc(t.id)}"><span class="box"></span><span>${esc(t.text)}</span></button></li>`).join('')}</ul></div>`}}
+  h+=`<div class="h2row"><h2>${esc(s.title)}</h2>${canSpeak()?`<button class="spk" data-read>${SPK}<span>Vorlesen</span></button>`:''}</div><p class="stext">${esc(s.text)}</p>`;
+  if(s.check&&s.check.length)h+=`<ul class="checks">${s.check.map((c,k)=>`<li><button class="chk ${run.checks[run.i+'-'+k]?'on':''}" data-k="${k}"><span class="box"></span><span>${esc(c)}</span></button></li>`).join('')}</ul>`;
+  if(s.tip)h+=`<div class="note"><b>Tipp</b>${esc(s.tip)}<br>${canSpeak()?'<button data-tip>Tipp vorlesen</button>':''}</div>`;
+  const st=(s.startTimers||[]).filter(d=>!(run.timers[d.id]&&!run.timers[d.id].done));
+  if(st.length)h+=`<div class="will">Mit <b>Weiter</b> startet der Timer. Ihr könnt die Zeit noch ändern:<br>${st.map(d=>`<span class="adj"><span>${esc(d.label)}</span><button data-adj="${esc(d.id)}" data-d="-1" aria-label="Eine Minute weniger">−</button><b>${fmtMin(tmin(d))}</b><button data-adj="${esc(d.id)}" data-d="1" aria-label="Eine Minute mehr">+</button></span>`).join('')}</div>`;
+  $('#stepCard').innerHTML=h;$('#stepCard').classList.toggle('waiting',!!w.length);renderPlan();updDyn()}
+function updDyn(){const s=run.steps[run.i],w=waiting(s),nb=$('#nextBtn'),last=run.i===run.steps.length-1;
+  if(w.length){const m=Math.max(...w.map(t=>t.end));const el=$('#wTime');if(el)el.textContent=fmt(m-Date.now())}
+  nb.disabled=!!w.length;nb.textContent=w.length?'Noch warten …':last?'Fertig!':(s.startTimers&&s.startTimers.length?'Weiter · Timer starten':'Weiter');
+  $('#backBtn').disabled=run.i===0;
+  const ck=$('#clk');if(ck)ck.textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  for(const t of Object.values(run.timers)){const c=document.querySelector(`.tk[data-id="${CSS.escape(t.id)}"]`);if(!c)continue;
+    c.querySelector('.tt').textContent=t.done?(t.acked?'erledigt':'Fertig'):fmt(t.end-Date.now());c.querySelector('.tb i').style.width=Math.min(100,(Date.now()-t.start)/(t.end-t.start)*100)+'%'}}
+function renderTimers(){const ts=Object.values(run.timers).sort((a,b)=>(a.done&&a.acked)-(b.done&&b.acked)||a.end-b.end);
+  $('#rail').innerHTML=`<div class="bar"></div><div class="clock"><small>Uhrzeit</small><span id="clk"></span></div>`+(ts.length?ts.map(t=>`<div class="tk bonw ${t.done?'done':''} ${t.done&&t.acked?'old':''}" data-id="${esc(t.id)}"><div class="bon"><div class="tl">${esc(t.label)}</div><div class="tt"></div><div class="tb"><i></i></div><div class="ta"><button data-minus aria-label="Eine Minute weniger">−1</button><button data-plus aria-label="Eine Minute mehr">+1</button><button data-stop>Stopp</button></div></div></div>`).join(''):'<div class="empty">Hier hängen die Timer, sobald sie laufen.</div>');updDyn()}
+function startTimer(d){const ex=run.timers[d.id];if(ex&&!ex.done)return;const now=Date.now(),m=tmin(d);
+  run.timers[d.id]={id:d.id,label:d.label||d.id,doneText:d.doneText||'',start:now,end:now+m*60000,done:false,acked:false,rem:(d.reminders||[]).filter(r=>r.atMinute<m).map(r=>({at:r.atMinute,text:r.text,fired:false,acked:false}))}}
+function go(d){run.i=Math.max(0,Math.min(run.steps.length-1,run.i+d));run.activeSince=null;run.lastNudge=0;run.lastSide=0;$('#nudge').hidden=true;saveRun();renderStep();renderTimers();$('#sc').scrollTop=0;if(announce)readStep()}
+function readStep(){if(!run)return;const s=run.steps[run.i];speak(s.title+'. '+s.text+(s.check?' '+s.check.join('. ')+'.':'')+(s.tip?' Tipp: '+s.tip:''))}
+function nextAlert(){for(const t of Object.values(run.timers).sort((a,b)=>a.end-b.end)){if(t.done&&!t.acked)return{k:'d',t};for(const r of t.rem)if(r.fired&&!r.acked)return{k:'r',t,r}}return null}
+function tick(){if(!run)return;const now=Date.now();let ch=false;
+  for(const t of Object.values(run.timers)){if(!t.done&&now>=t.end){t.done=true;ch=true}for(const r of t.rem)if(!t.done&&!r.fired&&now>=t.start+r.at*60000){r.fired=true;ch=true}}
+  const a=nextAlert();
+  if(a){const key=a.t.id+(a.r?'@'+a.r.at:'');$('#alert .band').textContent=a.k==='d'?'Timer abgelaufen':'Zwischen-Check';$('#aT').textContent=a.t.label+(a.k==='d'?': fertig!':'');$('#aB').textContent=a.k==='d'?(a.t.doneText||'Der Timer ist abgelaufen.'):a.r.text;$('#aOk').textContent=a.k==='d'?'Verstanden':'Okay, gemacht';$('#alert').hidden=false;
+    if(key!==alertKey){alertKey=key;lastAlertChime=now;chime();if(announce)setTimeout(()=>speak($('#aT').textContent+' '+$('#aB').textContent),1300)}else if(now-lastAlertChime>20000){lastAlertChime=now;chime()}}
+  else{$('#alert').hidden=true;alertKey=null}
+  const s=run.steps[run.i],w=waiting(s);
+  if(w.length){run.activeSince=null;const left=Math.max(...w.map(t=>t.end))-now,open=sideOpen().length;
+    if(!a&&open&&left>90000&&now-(run.lastSide||0)>180000){run.lastSide=now;const m=Math.ceil(left/60000);showNudge('Wartezeit! Gibt es noch etwas zu tun?');chime(true);if(announce)speak(`Ihr habt noch ${m} Minuten. Gibt es noch etwas zu tun?`)}
+    if(!open&&!$('#nudge').hidden)$('#nudge').hidden=true}
+  else{if(!run.activeSince)run.activeSince=now;
+    if(!a&&now-run.activeSince>(s.nudgeMinutes||5)*60000&&now-run.lastNudge>180000){run.lastNudge=now;showNudge('Alles erledigt? Dann tippt auf <b>Weiter</b>.');chime(true)}}
+  if(ch){saveRun();renderStep();renderTimers()}else updDyn()}
+setInterval(tick,500);
+window.addEventListener('resize',()=>{if(run)centerPlan()});
+$('#aOk').onclick=()=>{const a=nextAlert();if(!a)return;if(a.k==='d')a.t.acked=true;else a.r.acked=true;saveRun();alertKey=null;$('#alert').hidden=true;renderTimers();renderStep();tick()};
+const onNext=async()=>{const s=run.steps[run.i];if(waiting(s).length)return;(s.startTimers||[]).forEach(startTimer);
+  if(run.i===run.steps.length-1){const left=Object.values(run.timers).filter(t=>!t.done).length;if(left&&!await ask('Wirklich fertig?',`Es laufen noch ${left} Timer.`,'Fertig'))return;finish();return}go(1)};
+$('#nextBtn').onclick=onNext;
+$('#backBtn').onclick=()=>go(-1);
+$('#exitBtn').onclick=async()=>{if(!run){leave();return}if(await ask('Rezept beenden?','Alle Timer werden gestoppt.','Beenden'))leave()};
+$('#stepCard').addEventListener('click',e=>{if(!run)return;const s=run.steps[run.i];
+  const c=e.target.closest('.chk');
+  if(c&&c.dataset.side){const id=c.dataset.side;run.side[id]=!run.side[id];saveRun();renderStep();if(!sideOpen().length)$('#nudge').hidden=true;return}
+  if(c){const k=run.i+'-'+c.dataset.k;run.checks[k]=!run.checks[k];c.classList.toggle('on',run.checks[k]);saveRun();return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.read!==undefined){unlock();readStep();return}
+  if(b.dataset.tip!==undefined){unlock();speak('Tipp: '+s.tip);return}
+  if(b.dataset.adj){const d=(s.startTimers||[]).find(x=>x.id===b.dataset.adj);if(d){run.adj[d.id]=Math.max(1,Math.min(240,tmin(d)+(+b.dataset.d)));saveRun();renderStep()}return}
+  if(b.dataset.skip!==undefined){waiting(s).forEach(t=>{t.done=true;t.acked=true});saveRun();renderStep();renderTimers()}});
+$('#rail').addEventListener('click',async e=>{const c=e.target.closest('.tk');if(!c||!run)return;const t=run.timers[c.dataset.id];if(!t||t.done)return;
+  if(e.target.closest('[data-plus]')){t.end+=60000;saveRun()}
+  else if(e.target.closest('[data-minus]')){t.end=Math.max(Date.now()+1000,t.end-60000);saveRun()}
+  else if(e.target.closest('[data-stop]')&&await ask('Timer stoppen?',`„${t.label}“ wird beendet, ohne Glocke.`,'Stoppen')){t.done=true;t.acked=true;t.rem.forEach(r=>r.acked=true);saveRun();renderStep();renderTimers()}updDyn()});
+function setToggles(){$('#sndBtn').textContent=muted?'Ton aus':'Ton an';$('#sndBtn').classList.toggle('on',!muted);$('#annBtn').textContent=announce?'Ansage an':'Ansage aus';$('#annBtn').classList.toggle('on',announce);$('#annBtn').hidden=!canSpeak()}
+$('#sndBtn').onclick=()=>{unlock();muted=!muted;LS.set('kl-muted',muted);setToggles();chime(true)};
+$('#annBtn').onclick=()=>{unlock();announce=!announce;LS.set('kl-ann',announce);setToggles();if(announce)readStep();else stopSpeak()};
+function finish(){const title=run.r.title;$('#stepCard').innerHTML=`<div class="snum"><span>Fertig</span><span>${esc(title)}</span></div><h2>Super gemacht!</h2><p class="stext">Alles erledigt. Danke fürs Mithelfen!</p>`;$('#stepCard').classList.remove('waiting');
+  $('#plan').querySelectorAll('li').forEach(l=>{l.className='past';l.querySelector('i').textContent='✓'});
+  $('#nextBtn').textContent='Zur Übersicht';$('#nextBtn').disabled=false;$('#nextBtn').onclick=()=>{$('#nextBtn').onclick=onNext;leave()};$('#backBtn').disabled=true;$('#pbar').style.width='100%';
+  $('#rail').innerHTML='<div class="bar"></div>';$('#alert').hidden=true;$('#nudge').hidden=true;chime();run=null;LS.del('kl-run')}
+function leave(){run=null;LS.del('kl-run');try{wl&&wl.release()}catch(e){}wl=null;stopSpeak();$('#alert').hidden=true;$('#nudge').hidden=true;$('#run').hidden=true;$('#home').hidden=false;renderHome()}
+
+renderHome();
+}
+</script>
+</body>
+</html>
